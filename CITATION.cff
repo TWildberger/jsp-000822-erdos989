@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+title: "Erdős Problem 989 (JSP-000822): Beck's Planar Circle Discrepancy Theorem in Lean 4"
+message: "If you use this formalization, please cite it using the metadata from this file."
+type: software
+license: Apache-2.0
+authors:
+  - given-names: Tyler
+    family-names: Wildberger
+    orcid: "https://orcid.org/0009-0004-8896-0539"
+  - given-names: Anugya
+    family-names: Sood
+    affiliation: "Department of Philosophy, The Hebrew University of Jerusalem"
+    orcid: "https://orcid.org/0009-0007-0497-5998"
+repository-code: "https://github.com/TWildberger/jsp-000822-erdos989"
+keywords:
+  - Lean 4
+  - Mathlib
+  - formalized mathematics
+  - geometric discrepancy
+  - irregularities of distribution
+  - Erdos problems
+  - Jozsef Beck
+abstract: >-
+  Lean 4.36.0 formalization of József Beck's 1987 resolution (Acta Mathematica 159, 1-49) of Erdős
+  Problem #989 (JSP-000822) on the planar circle discrepancy f_A(r) = sup_{x in R^2} ||A ∩ B(x, r)| - pi r^2|
+  of infinite planar point sets A subset R^2: both the universal R^(1/4) running-radius lower bound
+  (implying unboundedness of f_A(r) for every A subset R^2) and the existence of a single global
+  infinite locally-finite point set A subset R^2 achieving f_A(r) <= C sqrt(r log r) uniformly over
+  all disk centers x in R^2 for all sufficiently large radii r. This research was supported by the
+  Israel Science Foundation within the MAPATZ program (Grant No. 399/23).

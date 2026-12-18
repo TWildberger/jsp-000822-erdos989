@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Erdos989Challenge.erdos_989_unbounded",
+    "Erdos989Challenge.beck_1987_lower_bound",
+    "Erdos989Challenge.beck_1987_upper_bound",
+    "Erdos989Challenge.beck_1987_upper_bound_explicit",
+    "Erdos989Challenge.jsp_000822_erdos_989_two_sided"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

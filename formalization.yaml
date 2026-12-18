@@ -1,0 +1,128 @@
+version: v0.4
+project:
+  name: 'Erdős Problem 989: Beck''s Planar Circle Discrepancy Theorem'
+  description: >-
+    Lean 4.36.0 formalization of József Beck's 1987 resolution (Acta Mathematica 159, 1-49) of
+    JSP-000822 and Erdős Problem 989 on the planar circle discrepancy
+    f_A(r) = sup_{x in R^2} ||A ∩ B(x, r)| - pi r^2| of infinite planar point sets A subset R^2.
+    Covers both Beck's universal R^(1/4) running-radius lower bound sup_{0 < r <= R} f_A(r) >= c R^(1/4)
+    (hence proving f_A(r) is unbounded for every A subset R^2) and Beck's global infinite
+    locally-finite planar point set achieving f_A(r) <= C sqrt(r log r) uniformly over all disk
+    centers x in R^2 for all sufficiently large radii r, with ENNReal-valued discrepancy avoiding
+    Real.sSup and Set.ncard junk-value vacuity and enforcing true global-set quantifier scope.
+  authors:
+  - Tyler Wildberger
+  - Anugya Sood
+  license: Apache-2.0
+  responsible_maintainers:
+  - Tyler Wildberger
+  - Anugya Sood
+classification:
+  arxiv:
+  - math.CO
+  - math.MG
+  - math.NT
+  msc2020:
+  - '11K38'
+  - '52C05'
+  - '60D05'
+  - '68V20'
+sources:
+- title: 'Irregularities of distribution. I'
+  authors:
+  - József Beck
+  type: paper
+  relationship: formalizes
+  id: https://doi.org/10.1007/BF02392553
+  location: https://doi.org/10.1007/BF02392553
+  note: >-
+    Formalizes Beck's 1987 resolution of Erdős's planar circle discrepancy problem (Theorems 2A and
+    2B, Acta Mathematica 159 (1987), 1-49): the universal R^(1/4) running-radius lower bound via
+    zero-Bessel radial disk Fourier ODE energy bounds and periodic Cassels-Montgomery Fejér Parseval
+    amplification, and the global infinite point-set sqrt(r log r) upper bound via multiscale
+    horizontally shifted lattice-row block conditioning and finite-fiber coherent tower limits.
+- title: 'Problems and results on diophantine approximations'
+  authors:
+  - Paul Erdős
+  type: paper
+  relationship: background
+  id: https://users.renyi.hu/~p_erdos/1964-24.pdf
+  location: https://users.renyi.hu/~p_erdos/1964-24.pdf
+  note: >-
+    Original formulation by Erdős (Compositio Math. 16 (1964), 52-65; reiterated in 1975, 1978,
+    1981, and 1982) asking whether f_A(r) is unbounded for every infinite A subset R^2 and how fast
+    f_A(r) must grow.
+- title: 'Erdős Problem #989'
+  authors:
+  - Thomas F. Bloom
+  - Paul Erdős
+  - József Beck
+  type: web
+  relationship: background
+  id: https://www.erdosproblems.com/989
+  location: https://www.erdosproblems.com/989
+  note: >-
+    Problem page tracking Erdős Problem 989 (JSP-000822) on the discrepancy of infinite planar point
+    sets with respect to closed disks of radius r.
+related_formalizations: []
+status:
+  scope: >-
+    Complete unconditional proof of Erdos989Challenge.erdos_989_unbounded,
+    Erdos989Challenge.beck_1987_lower_bound, Erdos989Challenge.beck_1987_upper_bound,
+    Erdos989Challenge.beck_1987_upper_bound_explicit, and
+    Erdos989Challenge.jsp_000822_erdos_989_two_sided (0 sorrys, 0 custom axioms, 0 native_decide).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+  - propext
+  - Classical.choice
+  - Quot.sound
+automation:
+  methods:
+  - method: agent
+    models:
+    - Gemini 3 Pro
+    framework: Google Antigravity
+    tool_setup: >-
+      First-principles stock-Mathlib Lean 4.36.0 formalization (zero native_decide, zero custom
+      axioms) with ENNReal complete-lattice discrepancy preventing Real.sSup/Set.ncard vacuity and
+      six-kernel verification via leanchecker and lake comparator --paranoid under bubblewrap.
+fidelity:
+  divergences: []
+review:
+  status: Complete formalization co-author reviewed for non-vacuity, global-set quantifier scope, and standard axiom hygiene in Lean 4.36.0.
+  reviewers:
+  - Tyler Wildberger
+  - Anugya Sood (Department of Philosophy, The Hebrew University of Jerusalem)
+alignment:
+  namespace: Erdos989Challenge
+  statements:
+  - source: 'Erdős (1964) / Erdős Problem #989, Question 1 (universal unboundedness)'
+    lean: Erdos989Challenge.erdos_989_unbounded
+    module: Solution
+    status: proved
+    note: Universal unboundedness of f_A(r) over r > 0 for every A subset R^2 (proved unconditionally from beck_1987_lower_bound via Erdos989/Basic.lean).
+  - source: 'Beck (1987), Acta Mathematica 159, 1-49, Theorem 2A'
+    lean: Erdos989Challenge.beck_1987_lower_bound
+    module: Solution
+    status: proved
+    note: Universal running-radius lower bound sup_{0 < r <= R} f_A(r) >= c R^(1/4) for all sufficiently large R (Erdos989/LowerBound.lean).
+  - source: 'Beck (1987), Acta Mathematica 159, 1-49, Theorem 2B (ENNReal circleDiscrepancy form)'
+    lean: Erdos989Challenge.beck_1987_upper_bound
+    module: Solution
+    status: proved
+    note: Global infinite locally-finite A subset R^2 with f_A(r) <= C sqrt(r log r) (proved unconditionally from beck_1987_upper_bound_explicit via Erdos989/Basic.lean).
+  - source: 'Beck (1987), Acta Mathematica 159, 1-49, Theorem 2B (explicit Set.ncard form)'
+    lean: Erdos989Challenge.beck_1987_upper_bound_explicit
+    module: Solution
+    status: proved
+    note: Global infinite locally-finite A subset R^2 with ||A ∩ B(x, r)| - pi r^2| <= C sqrt(r log r) for all sufficiently large r and all x in R^2 (Erdos989/UpperBound.lean).
+  - source: 'JSP-000822 / Erdős Problem #989 + Beck (1987), complete two-sided determination'
+    lean: Erdos989Challenge.jsp_000822_erdos_989_two_sided
+    module: Solution
+    status: proved
+    note: Combined two-sided resolution of Erdős Problem 989 (lower bound R^(1/4) + global upper bound sqrt(r log r)).
+acknowledgements: >-
+  This research was supported by the Israel Science Foundation within the MAPATZ program
+  (Grant No. 399/23). We also thank József Beck, Thomas F. Bloom (erdosproblems.com), Mathlib,
+  Lean 4, and the authors of lean4lean, nanoda_rs, con-leche, and con-ron.
