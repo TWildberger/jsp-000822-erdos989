@@ -18,9 +18,12 @@ Acknowledgements: This research was supported by the Israel Science Foundation w
 program (Grant No. 399/23).
 
 The public definitions and theorem statements below match `Challenge.lean` verbatim (`0` dependency
-on `Challenge`, as required by `lake comparator`). All five exported challenge theorems are proved
-unconditionally (`0` `sorry`s, `0` custom axioms, `0` `native_decide`) via `Erdos989.LowerBound`,
-`Erdos989.UpperBound`, and `Erdos989.Basic`.
+on `Challenge`, as required by `lake comparator`). All ten exported challenge theorems — including
+direct stock-Mathlib counterparts of all three theorems in `FormalConjectures/ErdosProblems/989.lean`
+(`erdos_989`, `erdos_989.variants.lower` at sharp `c * √r`, and `erdos_989.variants.upper`) plus the
+strengthened global-set uniform running-radius bound `erdos_989.variants.upper_global` and the
+`ℝ≥0∞`-valued complete-lattice theorems — are proved unconditionally (`0` `sorry`s, `0` custom
+axioms, `0` `native_decide`) via `Erdos989.LowerBound`, `Erdos989.UpperBound`, and `Erdos989.Basic`.
 -/
 
 @[expose] public section
@@ -33,10 +36,19 @@ namespace Erdos989Challenge
 /-- The Euclidean plane `ℝ²` equipped with the standard `L²` metric. -/
 abbrev Plane : Type := EuclideanSpace ℝ (Fin 2)
 
-/-- `A ⊆ ℝ²` is an infinite locally-finite planar point set if `A` is infinite and every closed
-disk meets `A` in finitely many points. -/
+/-- `A ⊆ ℝ²` is an infinite locally-finite (infinite discrete) planar point set if `A` is infinite
+and every closed disk meets `A` in finitely many points. -/
 def IsLocallyFinitePointSet (A : Set Plane) : Prop :=
   A.Infinite ∧ ∀ (x : Plane) (r : ℝ), (A ∩ Metric.closedBall x r).Finite
+
+/-- Alias matching `FormalConjectures/ErdosProblems/989.lean` (`Erdos989.IsInfiniteDiscrete`). -/
+abbrev IsInfiniteDiscrete (A : Set Plane) : Prop :=
+  IsLocallyFinitePointSet A
+
+/-- Real-valued closed-disk discrepancy `||A ∩ B(x, r)| - π r²|` matching
+`FormalConjectures/ErdosProblems/989.lean` (`Erdos989.discrepancy`). -/
+noncomputable def discrepancy (A : Set Plane) (x : Plane) (r : ℝ) : ℝ :=
+  |((A ∩ Metric.closedBall x r).ncard : ℝ) - Real.pi * r ^ 2|
 
 /-- Extended-nonnegative-real discrepancy of `A` on the closed disk `closedBall x r`:
 `||A ∩ B(x, r)| - π r²|` when `A ∩ B(x, r)` is finite, and `⊤` (`+∞`) otherwise. -/
@@ -64,7 +76,51 @@ private lemma circleDiscrepancy_eq :
     @circleDiscrepancy = @Erdos989.circleDiscrepancy :=
   rfl
 
-/-- **Beck (1987, Theorem 2A) Universal `R^(1/4)` Running-Radius Lower Bound:**
+/-- **`FormalConjectures/ErdosProblems/989.lean` (`erdos_989`) Main Question:**
+Discharged unconditionally via `Erdos989.erdos_989_formal_conjectures`. -/
+theorem erdos_989 :
+    ∀ A : Set Plane, IsInfiniteDiscrete A → ∀ M : ℝ,
+      ∃ r > (0 : ℝ), ∃ x : Plane, M < discrepancy A x r :=
+  Erdos989.erdos_989_formal_conjectures
+
+/-- **`FormalConjectures/ErdosProblems/989.lean` (`erdos_989.variants.lower`) Sharp `√r` Lower Bound
+(Beck 1987, Theorem 2A):**
+Discharged unconditionally via `Erdos989.erdos_989_variants_lower`. -/
+theorem erdos_989.variants.lower :
+    ∃ c > (0 : ℝ), ∀ A : Set Plane, IsInfiniteDiscrete A → ∀ r ≥ (1 : ℝ),
+      ∃ ρ ∈ Set.Ioc (0 : ℝ) r, ∃ x : Plane, c * Real.sqrt r < discrepancy A x ρ :=
+  Erdos989.erdos_989_variants_lower
+
+/-- **`FormalConjectures/ErdosProblems/989.lean` (`erdos_989.variants.upper`) Upper Bound
+(Beck 1987, Theorem 2B):**
+Discharged unconditionally via `Erdos989.erdos_989_variants_upper`. -/
+theorem erdos_989.variants.upper :
+    ∃ C : ℝ, ∀ᶠ r : ℝ in atTop, ∃ A : Set Plane, IsInfiniteDiscrete A ∧
+      ∀ ρ ∈ Set.Ioc (0 : ℝ) r, ∀ x : Plane,
+        discrepancy A x ρ < C * Real.sqrt (r * Real.log r) :=
+  Erdos989.erdos_989_variants_upper
+
+/-- **Strengthened Global-Set Uniform Running-Radius Upper Bound (Beck 1987, Theorem 2B):**
+Discharged unconditionally via `Erdos989.erdos_989_variants_upper_global`. -/
+theorem erdos_989.variants.upper_global :
+    ∃ (A : Set Plane) (C : ℝ),
+      IsInfiniteDiscrete A ∧ 0 < C ∧
+        ∀ᶠ r : ℝ in atTop,
+          ∀ ρ ∈ Set.Ioc (0 : ℝ) r, ∀ x : Plane,
+            discrepancy A x ρ < C * Real.sqrt (r * Real.log r) :=
+  Erdos989.erdos_989_variants_upper_global
+
+/-- **Beck (1987, Theorem 2A) Sharp Universal `√R` Running-Radius Lower Bound (`ℝ≥0∞` Form):**
+Discharged unconditionally via `Erdos989.beck_1987_lower_bound_sqrt` (`Erdos989/LowerBound.lean`). -/
+theorem beck_1987_lower_bound_sqrt :
+    ∃ c : ℝ, 0 < c ∧
+      ∀ A : Set Plane,
+        ∀ᶠ R : ℝ in atTop,
+          ENNReal.ofReal (c * Real.sqrt R) ≤
+            ⨆ r ∈ Set.Ioc (0 : ℝ) R, circleDiscrepancy A r :=
+  Erdos989.beck_1987_lower_bound_sqrt
+
+/-- **Beck (1987, Theorem 2A) Universal `R^(1/4)` Running-Radius Lower Bound (`ℝ≥0∞` Corollary):**
 Discharged unconditionally via `Erdos989.beck_1987_lower_bound` (`Erdos989/LowerBound.lean`). -/
 theorem beck_1987_lower_bound :
     ∃ c : ℝ, 0 < c ∧
@@ -74,7 +130,7 @@ theorem beck_1987_lower_bound :
             ⨆ r ∈ Set.Ioc (0 : ℝ) R, circleDiscrepancy A r :=
   Erdos989.beck_1987_lower_bound
 
-/-- **Erdős Problem #989, Part 1 (Universal Unboundedness of `f_A(r)`):**
+/-- **Erdős Problem #989, Part 1 (Universal Unboundedness of `f_A(r)` over Arbitrary `A ⊆ ℝ²`):**
 Discharged unconditionally from `beck_1987_lower_bound` via `Erdos989.erdos_989_unbounded_of_beck_lower`. -/
 theorem erdos_989_unbounded :
     ∀ A : Set Plane,
@@ -103,13 +159,13 @@ theorem beck_1987_upper_bound :
           circleDiscrepancy A r ≤ ENNReal.ofReal (C * Real.sqrt (r * Real.log r)) :=
   Erdos989.beck_1987_upper_bound_of_explicit beck_1987_upper_bound_explicit
 
-/-- **`JSP-000822` / Erdős Problem #989 Complete Two-Sided Resolution:**
-Discharged unconditionally from `beck_1987_lower_bound` and `beck_1987_upper_bound_explicit`. -/
+/-- **`JSP-000822` / Erdős Problem #989 Complete Sharp Two-Sided Scale Resolution:**
+Discharged unconditionally from `beck_1987_lower_bound_sqrt` and `beck_1987_upper_bound_explicit`. -/
 theorem jsp_000822_erdos_989_two_sided :
     (∃ c : ℝ, 0 < c ∧
       ∀ A : Set Plane,
         ∀ᶠ R : ℝ in atTop,
-          ENNReal.ofReal (c * R ^ ((1 : ℝ) / 4)) ≤
+          ENNReal.ofReal (c * Real.sqrt R) ≤
             ⨆ r ∈ Set.Ioc (0 : ℝ) R, circleDiscrepancy A r) ∧
     (∃ (A : Set Plane) (C : ℝ),
       A.Infinite ∧
@@ -119,6 +175,6 @@ theorem jsp_000822_erdos_989_two_sided :
         ∀ x : Plane,
           |((A ∩ Metric.closedBall x r).ncard : ℝ) - Real.pi * r ^ 2| ≤
             C * Real.sqrt (r * Real.log r)) :=
-  ⟨beck_1987_lower_bound, beck_1987_upper_bound_explicit⟩
+  ⟨beck_1987_lower_bound_sqrt, beck_1987_upper_bound_explicit⟩
 
 end Erdos989Challenge

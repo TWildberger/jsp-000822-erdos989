@@ -5,11 +5,13 @@ project:
     Lean 4.36.0 formalization of József Beck's 1987 resolution (Acta Mathematica 159, 1-49) of
     JSP-000822 and Erdős Problem 989 on the planar circle discrepancy
     f_A(r) = sup_{x in R^2} ||A ∩ B(x, r)| - pi r^2| of infinite planar point sets A subset R^2.
-    Covers both Beck's universal R^(1/4) running-radius lower bound sup_{0 < r <= R} f_A(r) >= c R^(1/4)
-    (hence proving f_A(r) is unbounded for every A subset R^2) and Beck's global infinite
-    locally-finite planar point set achieving f_A(r) <= C sqrt(r log r) uniformly over all disk
-    centers x in R^2 for all sufficiently large radii r, with ENNReal-valued discrepancy avoiding
-    Real.sSup and Set.ncard junk-value vacuity and enforcing true global-set quantifier scope.
+    Proves direct stock-Mathlib counterparts of all three theorems in Google DeepMind's
+    FormalConjectures/ErdosProblems/989.lean (erdos_989, erdos_989.variants.lower at Beck's sharp
+    c * sqrt(r) lower bound for all r >= 1, and erdos_989.variants.upper), strengthens the upper
+    bound to true global-set quantifier scope (erdos_989.variants.upper_global constructing a single
+    fixed infinite discrete set A subset R^2 achieving discrepancy < C sqrt(r log r) uniformly over
+    all 0 < rho <= r and x in R^2), and establishes the ENNReal complete-lattice counterparts
+    avoiding Real.sSup and Set.ncard junk-value vacuity.
   authors:
   - Tyler Wildberger
   - Anugya Sood
@@ -37,10 +39,23 @@ sources:
   location: https://doi.org/10.1007/BF02392553
   note: >-
     Formalizes Beck's 1987 resolution of Erdős's planar circle discrepancy problem (Theorems 2A and
-    2B, Acta Mathematica 159 (1987), 1-49): the universal R^(1/4) running-radius lower bound via
-    zero-Bessel radial disk Fourier ODE energy bounds and periodic Cassels-Montgomery Fejér Parseval
-    amplification, and the global infinite point-set sqrt(r log r) upper bound via multiscale
-    horizontally shifted lattice-row block conditioning and finite-fiber coherent tower limits.
+    2B, Acta Mathematica 159 (1987), 1-49): the sharp universal c * sqrt(R) running-radius lower
+    bound for all R >= 1 via zero-Bessel radial disk Fourier ODE energy bounds and periodic
+    Cassels-Montgomery Fejér Parseval amplification, and the global infinite point-set sqrt(r log r)
+    upper bound across all 0 < rho <= r via multiscale horizontally shifted lattice-row block
+    conditioning and finite-fiber coherent tower limits.
+- title: 'FormalConjectures/ErdosProblems/989.lean'
+  authors:
+  - The Formal Conjectures Authors
+  type: web
+  relationship: formalizes
+  id: https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/989.lean
+  location: https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/989.lean
+  note: >-
+    Proves direct stock-Mathlib counterparts of all three theorems in
+    FormalConjectures/ErdosProblems/989.lean (erdos_989, erdos_989.variants.lower, and
+    erdos_989.variants.upper), plus the strengthened global-set variant
+    erdos_989.variants.upper_global.
 - title: 'Problems and results on diophantine approximations'
   authors:
   - Paul Erdős
@@ -67,9 +82,11 @@ sources:
 related_formalizations: []
 status:
   scope: >-
-    Complete unconditional proof of Erdos989Challenge.erdos_989_unbounded,
-    Erdos989Challenge.beck_1987_lower_bound, Erdos989Challenge.beck_1987_upper_bound,
-    Erdos989Challenge.beck_1987_upper_bound_explicit, and
+    Complete unconditional proof of Erdos989Challenge.erdos_989,
+    Erdos989Challenge.erdos_989.variants.lower, Erdos989Challenge.erdos_989.variants.upper,
+    Erdos989Challenge.erdos_989.variants.upper_global, Erdos989Challenge.erdos_989_unbounded,
+    Erdos989Challenge.beck_1987_lower_bound_sqrt, Erdos989Challenge.beck_1987_lower_bound,
+    Erdos989Challenge.beck_1987_upper_bound, Erdos989Challenge.beck_1987_upper_bound_explicit, and
     Erdos989Challenge.jsp_000822_erdos_989_two_sided (0 sorrys, 0 custom axioms, 0 native_decide).
   sorry_count: 0
   sorry_in_definitions: 0
@@ -97,31 +114,56 @@ review:
 alignment:
   namespace: Erdos989Challenge
   statements:
-  - source: 'Erdős (1964) / Erdős Problem #989, Question 1 (universal unboundedness)'
+  - source: 'FormalConjectures/ErdosProblems/989.lean (erdos_989)'
+    lean: Erdos989Challenge.erdos_989
+    module: Solution
+    status: proved
+    note: Main FormalConjectures unboundedness statement for all infinite discrete planar point sets.
+  - source: 'FormalConjectures/ErdosProblems/989.lean (erdos_989.variants.lower) & Beck (1987), Theorem 2A'
+    lean: Erdos989Challenge.erdos_989.variants.lower
+    module: Solution
+    status: proved
+    note: Sharp c * sqrt(r) lower bound for every infinite discrete set A subset R^2 and every r >= 1.
+  - source: 'FormalConjectures/ErdosProblems/989.lean (erdos_989.variants.upper) & Beck (1987), Theorem 2B'
+    lean: Erdos989Challenge.erdos_989.variants.upper
+    module: Solution
+    status: proved
+    note: Uniform 0 < rho <= r upper bound < C * sqrt(r log r) matching FormalConjectures/ErdosProblems/989.lean.
+  - source: 'Beck (1987), Theorem 2B (strengthened global-set uniform 0 < rho <= r bound)'
+    lean: Erdos989Challenge.erdos_989.variants.upper_global
+    module: Solution
+    status: proved
+    note: Strengthens erdos_989.variants.upper by placing exists A outside eventually r in atTop.
+  - source: 'Erdős (1964) / Erdős Problem #989, Question 1 (ENNReal universal unboundedness)'
     lean: Erdos989Challenge.erdos_989_unbounded
     module: Solution
     status: proved
-    note: Universal unboundedness of f_A(r) over r > 0 for every A subset R^2 (proved unconditionally from beck_1987_lower_bound via Erdos989/Basic.lean).
-  - source: 'Beck (1987), Acta Mathematica 159, 1-49, Theorem 2A'
+    note: Universal unboundedness of f_A(r) over r > 0 for every A subset R^2.
+  - source: 'Beck (1987), Acta Mathematica 159, 1-49, Theorem 2A (sharp ENNReal sqrt(R) lower bound)'
+    lean: Erdos989Challenge.beck_1987_lower_bound_sqrt
+    module: Solution
+    status: proved
+    note: Sharp universal running-radius lower bound sup_{0 < r <= R} f_A(r) >= c sqrt(R) for arbitrary A subset R^2.
+  - source: 'Beck (1987), Acta Mathematica 159, 1-49, Theorem 2A (R^(1/4) corollary)'
     lean: Erdos989Challenge.beck_1987_lower_bound
     module: Solution
     status: proved
-    note: Universal running-radius lower bound sup_{0 < r <= R} f_A(r) >= c R^(1/4) for all sufficiently large R (Erdos989/LowerBound.lean).
+    note: Corollary sup_{0 < r <= R} f_A(r) >= c R^(1/4) for arbitrary A subset R^2.
   - source: 'Beck (1987), Acta Mathematica 159, 1-49, Theorem 2B (ENNReal circleDiscrepancy form)'
     lean: Erdos989Challenge.beck_1987_upper_bound
     module: Solution
     status: proved
-    note: Global infinite locally-finite A subset R^2 with f_A(r) <= C sqrt(r log r) (proved unconditionally from beck_1987_upper_bound_explicit via Erdos989/Basic.lean).
+    note: Global infinite locally-finite A subset R^2 with f_A(r) <= C sqrt(r log r).
   - source: 'Beck (1987), Acta Mathematica 159, 1-49, Theorem 2B (explicit Set.ncard form)'
     lean: Erdos989Challenge.beck_1987_upper_bound_explicit
     module: Solution
     status: proved
-    note: Global infinite locally-finite A subset R^2 with ||A ∩ B(x, r)| - pi r^2| <= C sqrt(r log r) for all sufficiently large r and all x in R^2 (Erdos989/UpperBound.lean).
-  - source: 'JSP-000822 / Erdős Problem #989 + Beck (1987), complete two-sided determination'
+    note: Global infinite locally-finite A subset R^2 with ||A ∩ B(x, r)| - pi r^2| <= C sqrt(r log r) for all sufficiently large r and all x in R^2.
+  - source: 'JSP-000822 / Erdős Problem #989 + Beck (1987), complete sharp two-sided determination'
     lean: Erdos989Challenge.jsp_000822_erdos_989_two_sided
     module: Solution
     status: proved
-    note: Combined two-sided resolution of Erdős Problem 989 (lower bound R^(1/4) + global upper bound sqrt(r log r)).
+    note: Combined sharp two-sided resolution of Erdős Problem 989 (lower bound sqrt(R) + global upper bound sqrt(r log r)).
 acknowledgements: >-
   This research was supported by the Israel Science Foundation within the MAPATZ program
   (Grant No. 399/23). We also thank József Beck, Thomas F. Bloom (erdosproblems.com), Mathlib,

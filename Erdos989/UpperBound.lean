@@ -1299,4 +1299,115 @@ theorem beck_1987_upper_bound_explicit :
   rw [Filter.eventually_atTop]
   exact ⟨(scaleL 1 : ℝ), fun r hr x => beck_1987_rowSelector_upper_bound hr x⟩
 
+private lemma card_latticeWindow_axis_le (t : ℝ) (N : ℕ) :
+    (Finset.Icc (⌊t - (N : ℝ)⌋ - 1) (⌈t + (N : ℝ)⌉ + 1)).card ≤ 2 * N + 5 := by
+  rw [Int.card_Icc]
+  have hcl : (⌈t + (N : ℝ)⌉ : ℝ) < t + (N : ℝ) + 1 := Int.ceil_lt_add_one (t + (N : ℝ))
+  have hfl : t - (N : ℝ) - 1 < (⌊t - (N : ℝ)⌋ : ℝ) := by
+    linarith [Int.lt_floor_add_one (t - (N : ℝ))]
+  have hdiff_real :
+      ((⌈t + (N : ℝ)⌉ + 1 + 1 - (⌊t - (N : ℝ)⌋ - 1) : ℤ) : ℝ) <
+        ((2 * N + 5 : ℕ) : ℝ) := by
+    push_cast
+    linarith
+  have hdiff_int : ⌈t + (N : ℝ)⌉ + 1 + 1 - (⌊t - (N : ℝ)⌋ - 1) < ((2 * N + 5 : ℕ) : ℤ) := by
+    exact_mod_cast hdiff_real
+  omega
+
+private lemma card_latticeWindow_nat_le (x : Plane) (N : ℕ) :
+    (latticeWindow x (N : ℝ)).card ≤ (2 * N + 5) ^ 2 := by
+  unfold latticeWindow
+  have hmax : max (N : ℝ) 0 = (N : ℝ) := max_eq_left (Nat.cast_nonneg N)
+  simp only [hmax, Finset.card_product, sq]
+  exact Nat.mul_le_mul (card_latticeWindow_axis_le (x 0) N) (card_latticeWindow_axis_le (x 1) N)
+
+/-- **Uniform Running-Radius Global Point-Set `O(√(r log r))` Upper Bound (Beck 1987, Theorem 2B,
+Strengthening `FormalConjectures/ErdosProblems/989.lean` to True Global-Set Quantifier Scope):**
+There exists a *single fixed global* infinite locally-finite planar point set `A ⊆ ℝ²` and `C > 0`
+such that for all sufficiently large `r`, *every* closed disk of radius `ρ ∈ (0, r]` and center
+`x ∈ ℝ²` has discrepancy strictly less than `C * √(r log r)`. -/
+theorem erdos_989_variants_upper_global :
+    ∃ (A : Set Plane) (C : ℝ),
+      IsLocallyFinitePointSet A ∧ 0 < C ∧
+        ∀ᶠ r : ℝ in Filter.atTop,
+          ∀ ρ ∈ Set.Ioc (0 : ℝ) r, ∀ x : Plane,
+            |((A ∩ Metric.closedBall x ρ).ncard : ℝ) - Real.pi * ρ ^ 2| <
+              C * Real.sqrt (r * Real.log r) := by
+  let A : Set Plane := Set.range (rowSelector beckShift)
+  have hsel : IsUnitCellSelector (rowSelector beckShift) :=
+    rowSelector_isUnitCellSelector beckShift_mem_unitInterval
+  have hA : IsLocallyFinitePointSet A := hsel.isLocallyFinitePointSet_range
+  let N₁ : ℕ := scaleL 1
+  let R₁ : ℝ := (N₁ : ℝ)
+  have hR₁_ge : (243 : ℝ) ≤ R₁ := by
+    dsimp [R₁, N₁]
+    exact_mod_cast (scaleL_ge_243 1)
+  let M₀ : ℝ := (((2 * N₁ + 5) ^ 2 : ℕ) : ℝ) + Real.pi * R₁ ^ 2
+  have hM₀_nonneg : 0 ≤ M₀ := by positivity
+  refine ⟨A, 641, hA, by norm_num, ?_⟩
+  rw [Filter.eventually_atTop]
+  refine ⟨max R₁ ((2 * M₀) ^ 2), fun r hr ρ hρIoc x => ?_⟩
+  have hr_R₁ : R₁ ≤ r := le_trans (le_max_left _ _) hr
+  have hr_243 : (243 : ℝ) ≤ r := le_trans hR₁_ge hr_R₁
+  have h1_sqrt : 1 ≤ Real.sqrt (r * Real.log r) := (one_le_sqrt_mul_log_of_ge_243 hr_243).1
+  have hsqrt_le : Real.sqrt r ≤ 2 * Real.sqrt (r * Real.log r) :=
+    (one_le_sqrt_mul_log_of_ge_243 hr_243).2
+  by_cases hρ_ge : R₁ ≤ ρ
+  · have hbd := beck_1987_rowSelector_upper_bound hρ_ge x
+    have hρ_243 : (243 : ℝ) ≤ ρ := le_trans hR₁_ge hρ_ge
+    have hlog_nn : 0 ≤ Real.log ρ := Real.log_nonneg (by linarith)
+    have hlog_le : Real.log ρ ≤ Real.log r := Real.log_le_log (by linarith) hρIoc.2
+    have hprod_le : ρ * Real.log ρ ≤ r * Real.log r :=
+      mul_le_mul hρIoc.2 hlog_le hlog_nn (by linarith)
+    have hsq_mono : Real.sqrt (ρ * Real.log ρ) ≤ Real.sqrt (r * Real.log r) :=
+      Real.sqrt_le_sqrt hprod_le
+    linarith
+  · have hρ_le : ρ ≤ R₁ := le_of_not_ge hρ_ge
+    have hsub1 : A ∩ Metric.closedBall x ρ ⊆ A ∩ Metric.closedBall x R₁ :=
+      Set.inter_subset_inter_right A (Metric.closedBall_subset_closedBall hρ_le)
+    have hsub2 : A ∩ Metric.closedBall x R₁ ⊆
+        ↑((latticeWindow x R₁).image (rowSelector beckShift)) :=
+      hsel.range_inter_closedBall_subset x R₁
+    have hncard_nat : (A ∩ Metric.closedBall x ρ).ncard ≤ (2 * N₁ + 5) ^ 2 := by
+      calc
+        (A ∩ Metric.closedBall x ρ).ncard
+            ≤ (↑((latticeWindow x R₁).image (rowSelector beckShift)) : Set Plane).ncard :=
+          Set.ncard_le_ncard (Set.Subset.trans hsub1 hsub2)
+            ((latticeWindow x R₁).image _).finite_toSet
+        _ = ((latticeWindow x R₁).image (rowSelector beckShift)).card := Set.ncard_coe_finset _
+        _ ≤ (latticeWindow x R₁).card := Finset.card_image_le
+        _ ≤ (2 * N₁ + 5) ^ 2 := card_latticeWindow_nat_le x N₁
+    have hncard_real :
+        ((A ∩ Metric.closedBall x ρ).ncard : ℝ) ≤ (((2 * N₁ + 5) ^ 2 : ℕ) : ℝ) := by
+      exact_mod_cast hncard_nat
+    have hρ_sq : ρ ^ 2 ≤ R₁ ^ 2 := by
+      have hmul := mul_self_le_mul_self (le_of_lt hρIoc.1) hρ_le
+      simpa [← sq] using hmul
+    have harea_le : Real.pi * ρ ^ 2 ≤ Real.pi * R₁ ^ 2 :=
+      mul_le_mul_of_nonneg_left hρ_sq (le_of_lt Real.pi_pos)
+    have habs_le : |((A ∩ Metric.closedBall x ρ).ncard : ℝ) - Real.pi * ρ ^ 2| ≤ M₀ := by
+      have hnn1 : (0 : ℝ) ≤ ((A ∩ Metric.closedBall x ρ).ncard : ℝ) := Nat.cast_nonneg _
+      have hnn2 : (0 : ℝ) ≤ Real.pi * ρ ^ 2 := by positivity
+      rw [abs_le]
+      dsimp [M₀]
+      exact ⟨by linarith, by linarith⟩
+    have hr_M : (2 * M₀) ^ 2 ≤ r := le_trans (le_max_right _ _) hr
+    have h2M_le : 2 * M₀ ≤ Real.sqrt r := by
+      calc
+        2 * M₀ = Real.sqrt ((2 * M₀) ^ 2) := (Real.sqrt_sq (by positivity)).symm
+        _ ≤ Real.sqrt r := Real.sqrt_le_sqrt hr_M
+    have hM_le_sqrt : M₀ ≤ Real.sqrt (r * Real.log r) := by linarith
+    linarith
+
+/-- **Exact `FormalConjectures/ErdosProblems/989.lean` (`erdos_989.variants.upper`) Upper Bound:**
+Immediate corollary of `erdos_989_variants_upper_global` (using our single fixed global point set
+`A = Set.range (rowSelector beckShift)` across all large scales `r`). -/
+theorem erdos_989_variants_upper :
+    ∃ C : ℝ, ∀ᶠ r : ℝ in Filter.atTop, ∃ A : Set Plane, IsLocallyFinitePointSet A ∧
+      ∀ ρ ∈ Set.Ioc (0 : ℝ) r, ∀ x : Plane,
+        |((A ∩ Metric.closedBall x ρ).ncard : ℝ) - Real.pi * ρ ^ 2| <
+          C * Real.sqrt (r * Real.log r) := by
+  obtain ⟨A, C, hA, _, hev⟩ := erdos_989_variants_upper_global
+  exact ⟨C, hev.mono fun r hr => ⟨A, hA, hr⟩⟩
+
 end Erdos989

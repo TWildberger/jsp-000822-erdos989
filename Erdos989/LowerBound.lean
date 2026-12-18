@@ -1701,190 +1701,282 @@ private lemma boxInt_perDisc_sq_le {A : Set Plane} (hA : DiskFinite A)
     linarith
   linarith
 
-/-- **Beck's (1987, Theorem 2A) Universal `R^(1/4)` Planar Circle Discrepancy Lower Bound:**
+/-- **Sharp `√R` Disk-Finite Running-Radius Lower Bound (Beck 1987, Theorem 2A, All `R ≥ 1`):**
+There exists an absolute constant `c > 0` such that for every `DiskFinite` planar set `A ⊆ ℝ²` and
+every `R ≥ 1`, some closed disk of radius `r ∈ (0, R]` and center `x ∈ ℝ²` has discrepancy strictly
+exceeding `c * √R`. -/
+theorem beck_1987_lower_bound_sqrt_diskFinite :
+    ∃ c : ℝ, 0 < c ∧
+      ∀ A : Set Plane, DiskFinite A →
+        ∀ R : ℝ, 1 ≤ R →
+          ∃ r ∈ Set.Ioc (0 : ℝ) R, ∃ x : Plane,
+            c * Real.sqrt R <
+              |((A ∩ Metric.closedBall x r).ncard : ℝ) - Real.pi * r ^ 2| := by
+  obtain ⟨c_star, hc_star_pos, hradial⟩ := exists_dyadic_radial_integral_lower
+  let c₁ : ℝ := min 1 (Real.sqrt (c_star / 16))
+  have hc₁_pos : 0 < c₁ := lt_min zero_lt_one (Real.sqrt_pos.mpr (by positivity))
+  have hc₁_le1 : c₁ ≤ 1 := min_le_left _ _
+  have hc₁_sq_le : 16 * c₁ ^ 2 ≤ c_star := by
+    have hle : c₁ ≤ Real.sqrt (c_star / 16) := min_le_right _ _
+    have hmul := mul_self_le_mul_self (le_of_lt hc₁_pos) hle
+    rw [← sq, Real.mul_self_sqrt (by positivity)] at hmul
+    linarith
+  let R₀ : ℝ := max 64 (3000 / c_star + 1)
+  have hR₀_ge64 : (64 : ℝ) ≤ R₀ := le_max_left _ _
+  have hsqrtR₀_pos : 0 < Real.sqrt R₀ := Real.sqrt_pos.mpr (by linarith)
+  have hlarge : ∀ A : Set Plane, DiskFinite A → ∀ R : ℝ, R₀ ≤ R →
+      ∃ r ∈ Set.Ioc (0 : ℝ) R, ∃ x : Plane,
+        c₁ * Real.sqrt R <
+          |((A ∩ Metric.closedBall x r).ncard : ℝ) - Real.pi * r ^ 2| := by
+    intro A hA R hR₀
+    have hR64 : 64 ≤ R := le_trans (le_max_left _ _) hR₀
+    have hR_large : 3000 / c_star + 1 ≤ R := le_trans (le_max_right _ _) hR₀
+    by_contra hnot
+    push Not at hnot
+    set B : ℝ := c₁ * Real.sqrt R
+    have hB_pos : 0 < B := by
+      dsimp [B]
+      exact mul_pos hc₁_pos (Real.sqrt_pos.mpr (by linarith))
+    have hpt_bd : ∀ r ∈ Set.Ioc (0 : ℝ) R, ∀ y : Plane,
+        |((A ∩ Metric.closedBall y r).ncard : ℝ) - Real.pi * r ^ 2| ≤ B := hnot
+    let L_nat : ℕ := ⌈R ^ 6⌉₊
+    have hR6_ge1 : (1 : ℝ) ≤ R ^ 6 := one_le_pow₀ (by linarith)
+    have hL_ge_R6 : R ^ 6 ≤ (L_nat : ℝ) := Nat.le_ceil (R ^ 6)
+    have hL_nat_ge1 : 1 ≤ L_nat := by
+      have : (1 : ℝ) ≤ (L_nat : ℝ) := le_trans hR6_ge1 hL_ge_R6
+      exact_mod_cast this
+    set L : ℝ := (L_nat : ℝ)
+    have hL_pos : 0 < L := by linarith
+    have h2R_le_L : 2 * R ≤ L := by
+      have hR5 : (2 : ℝ) ≤ R ^ 5 := by
+        have : (64 : ℝ) ^ 5 ≤ R ^ 5 := pow_le_pow_left₀ (by norm_num) hR64 5
+        linarith
+      have hmul : 2 * R ≤ R ^ 5 * R := mul_le_mul_of_nonneg_right hR5 (by linarith)
+      linarith [show R ^ 5 * R = R ^ 6 by ring]
+    have hfin : (A ∩ torusBox L).Finite :=
+      (hA 0 (4 * L)).subset (Set.inter_subset_inter_right A torusBox_subset_closedBall)
+    let P : Finset Plane := hfin.toFinset
+    have hP_box : ∀ p ∈ P, -2 * L ≤ p 0 ∧ p 0 ≤ 2 * L ∧ -2 * L ≤ p 1 ∧ p 1 ≤ 2 * L := by
+      intro p hp
+      have hm : p ∈ A ∩ torusBox L := hfin.mem_toFinset.mp hp
+      rcases hm.2 with ⟨h0l, h0u, h1l, h1u⟩
+      exact ⟨h0l, le_of_lt h0u, h1l, le_of_lt h1u⟩
+    let N : ℕ := 8 * L_nat
+    set U : ℝ := 16 * L ^ 2 * B ^ 2 + 32 * L * R * (10 * Real.pi * R ^ 2 + 9 * B) ^ 2
+    have hmode_le_U : ∀ r ∈ Icc (R / 2) R,
+        (∑ m ∈ modeBox N,
+          r ^ 4 * (diskRadial (omegaNorm L m * r)) ^ 2 * ‖phiMode L P m‖ ^ 2) ≤ U := by
+      intro r hr
+      have hrIoc : r ∈ Ioc (0 : ℝ) R := ⟨by linarith [hr.1], hr.2⟩
+      have hbessel := bessel_boxInt_le hL_pos (boxNice_perDisc L r P) (modeBox N)
+      have hbox_le := boxInt_perDisc_sq_le hA hrIoc.1 hrIoc.2 h2R_le_L (le_of_lt hB_pos) hfin
+        (fun y => hpt_bd r hrIoc y)
+      have hcoeff_eq : (∑ m ∈ modeBox N, ‖fourierCoeff L (perDisc L r P) m‖ ^ 2) =
+          ∑ m ∈ modeBox N,
+            r ^ 4 * (diskRadial (omegaNorm L m * r)) ^ 2 * ‖phiMode L P m‖ ^ 2 := by
+        refine Finset.sum_congr rfl fun m _ => ?_
+        rw [fourierCoeff_perDisc_eq hrIoc.1 (le_trans hrIoc.2 (by linarith)) hP_box m,
+          norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
+        ring
+      rw [hcoeff_eq] at hbessel
+      exact le_trans hbessel hbox_le
+    have hmode_cont : ∀ m : ℤ × ℤ,
+        Continuous (fun r : ℝ =>
+          r ^ 4 * (diskRadial (omegaNorm L m * r)) ^ 2 * ‖phiMode L P m‖ ^ 2) := fun m =>
+      ((continuous_id.pow 4).mul
+        ((isDiskRadialODESolution_diskRadial.continuous_F.comp
+          (continuous_const.mul continuous_id)).pow 2)).mul continuous_const
+    have hsum_cont : Continuous (fun r : ℝ =>
+        ∑ m ∈ modeBox N,
+          r ^ 4 * (diskRadial (omegaNorm L m * r)) ^ 2 * ‖phiMode L P m‖ ^ 2) :=
+      continuous_sum_finset (modeBox N) fun m _ => hmode_cont m
+    have hint_le : (∫ r in (R / 2)..R,
+        ∑ m ∈ modeBox N,
+          r ^ 4 * (diskRadial (omegaNorm L m * r)) ^ 2 * ‖phiMode L P m‖ ^ 2) ≤
+        (R / 2) * U := by
+      have hm := intervalIntegral.integral_mono_on (by linarith : R / 2 ≤ R)
+        (intervalIntegrable_vol hsum_cont (R / 2) R)
+        (intervalIntegrable_vol continuous_const (R / 2) R)
+        (g := fun _ => U) hmode_le_U
+      rw [intervalIntegral.integral_const, smul_eq_mul] at hm
+      linarith
+    rw [intervalIntegral_sum_finset (modeBox N) fun m _ =>
+      intervalIntegrable_vol (hmode_cont m) (R / 2) R] at hint_le
+    have hint_ge : 16 * c_star * L ^ 2 * R ^ 2 ≤
+        ∑ m ∈ modeBox N,
+          ∫ r in (R / 2)..R,
+            r ^ 4 * (diskRadial (omegaNorm L m * r)) ^ 2 * ‖phiMode L P m‖ ^ 2 := by
+      have hterm_ge : ∀ m ∈ modeBox N,
+          (c_star * R ^ 2) * ‖phiMode L P m‖ ^ 2 ≤
+            ∫ r in (R / 2)..R,
+              r ^ 4 * (diskRadial (omegaNorm L m * r)) ^ 2 * ‖phiMode L P m‖ ^ 2 := by
+        intro m hm
+        rw [intervalIntegral.integral_mul_const]
+        exact mul_le_mul_of_nonneg_right
+          (hradial hR64 (omegaNorm_nonneg L m) (omegaNorm_le_thirty_two hL_nat_ge1 hm))
+          (sq_nonneg _)
+      calc
+        16 * c_star * L ^ 2 * R ^ 2 = (c_star * R ^ 2) * (16 * L ^ 2) := by ring
+        _ ≤ (c_star * R ^ 2) * (∑ m ∈ modeBox N, ‖phiMode L P m‖ ^ 2) :=
+            mul_le_mul_of_nonneg_left (sum_norm_sq_phiMode_ge hL_nat_ge1 P) (by positivity)
+        _ = ∑ m ∈ modeBox N, (c_star * R ^ 2) * ‖phiMode L P m‖ ^ 2 := Finset.mul_sum _ _ _
+        _ ≤ ∑ m ∈ modeBox N,
+              ∫ r in (R / 2)..R,
+                r ^ 4 * (diskRadial (omegaNorm L m * r)) ^ 2 * ‖phiMode L P m‖ ^ 2 :=
+            Finset.sum_le_sum hterm_ge
+    have hB2_eq : B ^ 2 = c₁ ^ 2 * R := by
+      dsimp [B]
+      rw [mul_pow, Real.sq_sqrt (by linarith : 0 ≤ R)]
+    have hRB2_le : 8 * L ^ 2 * R * B ^ 2 ≤ c_star * L ^ 2 * R ^ 2 := by
+      rw [hB2_eq]
+      have h1 : 8 * c₁ ^ 2 ≤ c_star := by linarith
+      have h2 := mul_le_mul_of_nonneg_right h1 (show 0 ≤ L ^ 2 * R ^ 2 by positivity)
+      linarith [show 8 * L ^ 2 * R * (c₁ ^ 2 * R) = (8 * c₁ ^ 2) * (L ^ 2 * R ^ 2) by ring]
+    have hB_le_R2 : B ≤ R ^ 2 := by
+      dsimp [B]
+      have hsqrt_le : Real.sqrt R ≤ R := by
+        nlinarith [Real.sq_sqrt (by linarith : 0 ≤ R), Real.sqrt_nonneg R]
+      have h1 : c₁ * Real.sqrt R ≤ 1 * R :=
+        mul_le_mul hc₁_le1 hsqrt_le (Real.sqrt_nonneg R) zero_le_one
+      nlinarith
+    have hframe_le : 16 * L * R ^ 2 * (10 * Real.pi * R ^ 2 + 9 * B) ^ 2 ≤ 40000 * L ^ 2 := by
+      have hpi4 : Real.pi ≤ 4 := le_of_lt Real.pi_lt_four
+      have hM_le : 10 * Real.pi * R ^ 2 + 9 * B ≤ 50 * R ^ 2 := by
+        have : 10 * Real.pi * R ^ 2 ≤ 40 * R ^ 2 := by nlinarith [sq_nonneg R]
+        linarith
+      have hM2_le : (10 * Real.pi * R ^ 2 + 9 * B) ^ 2 ≤ (50 * R ^ 2) ^ 2 := by
+        have hnonneg : 0 ≤ 10 * Real.pi * R ^ 2 + 9 * B := by positivity
+        have hmul := mul_self_le_mul_self hnonneg hM_le
+        simpa [← sq] using hmul
+      have h1 := mul_le_mul_of_nonneg_left hM2_le (show 0 ≤ 16 * L * R ^ 2 by positivity)
+      have hid : (16 * L * R ^ 2) * (50 * R ^ 2) ^ 2 = 40000 * L * R ^ 6 := by ring
+      rw [hid] at h1
+      have h2 : 40000 * L * R ^ 6 ≤ 40000 * L * L :=
+        mul_le_mul_of_nonneg_left hL_ge_R6 (by positivity)
+      linarith [show 40000 * L * L = 40000 * L ^ 2 by ring]
+    have hRU_le : (R / 2) * U ≤ c_star * L ^ 2 * R ^ 2 + 40000 * L ^ 2 := by
+      have hRU_eq : (R / 2) * U =
+          8 * L ^ 2 * R * B ^ 2 + 16 * L * R ^ 2 * (10 * Real.pi * R ^ 2 + 9 * B) ^ 2 := by
+        dsimp [U]
+        ring
+      linarith
+    have hcomb : 16 * c_star * L ^ 2 * R ^ 2 ≤ c_star * L ^ 2 * R ^ 2 + 40000 * L ^ 2 :=
+      le_trans hint_ge (le_trans hint_le hRU_le)
+    have h15_le : 15 * c_star * R ^ 2 ≤ 40000 := by
+      have hL2_pos : 0 < L ^ 2 := sq_pos_of_pos hL_pos
+      have hmul : L ^ 2 * (15 * c_star * R ^ 2) ≤ L ^ 2 * 40000 := by linarith
+      exact le_of_mul_le_mul_left hmul hL2_pos
+    have hcR_ge : 3000 ≤ c_star * R := by
+      have h1 : 3000 / c_star ≤ R := by linarith
+      have h2 := mul_le_mul_of_nonneg_left h1 (le_of_lt hc_star_pos)
+      rwa [mul_div_cancel₀ _ (ne_of_gt hc_star_pos)] at h2
+    have h15_gt : 40000 < 15 * c_star * R ^ 2 := by
+      have hmul := mul_le_mul hcR_ge hR64 (by norm_num) (by positivity)
+      linarith [show c_star * R * R = c_star * R ^ 2 by ring]
+    linarith
+  let c : ℝ := min c₁ ((1 / 8) / Real.sqrt R₀)
+  have hc_pos : 0 < c := lt_min hc₁_pos (by positivity)
+  refine ⟨c, hc_pos, fun A hA R hR1 => ?_⟩
+  by_cases hR : R₀ ≤ R
+  · obtain ⟨r, hrIoc, x, hx⟩ := hlarge A hA R hR
+    have hcle : c * Real.sqrt R ≤ c₁ * Real.sqrt R :=
+      mul_le_mul_of_nonneg_right (min_le_left _ _) (Real.sqrt_nonneg R)
+    exact ⟨r, hrIoc, x, lt_of_le_of_lt hcle hx⟩
+  · have hR_le : R ≤ R₀ := le_of_not_ge hR
+    have hrIoc : ((1 : ℝ) / 4) ∈ Set.Ioc (0 : ℝ) R := ⟨by norm_num, by linarith⟩
+    have harea : Real.pi * ((1 : ℝ) / 4) ^ 2 = Real.pi / 16 := by ring
+    have hdisc_ge : Real.pi / 16 ≤
+        |((A ∩ Metric.closedBall (0 : Plane) (1 / 4)).ncard : ℝ) -
+          Real.pi * ((1 : ℝ) / 4) ^ 2| := by
+      rw [harea]
+      exact natCast_sub_pi_div_sixteen_abs_ge _
+    have hpi3 : (3 : ℝ) < Real.pi := Real.pi_gt_three
+    have hsqrt_le : Real.sqrt R ≤ Real.sqrt R₀ := Real.sqrt_le_sqrt hR_le
+    have hc_le : c ≤ (1 / 8) / Real.sqrt R₀ := min_le_right _ _
+    have hmul1 : c * Real.sqrt R ≤ ((1 / 8) / Real.sqrt R₀) * Real.sqrt R₀ :=
+      mul_le_mul hc_le hsqrt_le (Real.sqrt_nonneg R) (by positivity)
+    rw [div_mul_cancel₀ _ (ne_of_gt hsqrtR₀_pos)] at hmul1
+    exact ⟨1 / 4, hrIoc, 0, by linarith⟩
+
+/-- **Exact `FormalConjectures/ErdosProblems/989.lean` (`erdos_989.variants.lower`) Sharp `√r`
+Lower Bound (Beck 1987, Theorem 2A):**
+There exists `c > 0` such that for every infinite locally-finite planar set `A ⊆ ℝ²` and every
+`r ≥ 1`, some closed disk of radius `ρ ∈ (0, r]` has discrepancy strictly greater than `c * √r`. -/
+theorem erdos_989_variants_lower :
+    ∃ c > (0 : ℝ), ∀ A : Set Plane, IsLocallyFinitePointSet A → ∀ r ≥ (1 : ℝ),
+      ∃ ρ ∈ Set.Ioc (0 : ℝ) r, ∃ x : Plane,
+        c * Real.sqrt r <
+          |((A ∩ Metric.closedBall x ρ).ncard : ℝ) - Real.pi * ρ ^ 2| := by
+  obtain ⟨c, hc, h⟩ := beck_1987_lower_bound_sqrt_diskFinite
+  exact ⟨c, hc, fun A hA r hr => h A hA.2 r hr⟩
+
+/-- **Exact `FormalConjectures/ErdosProblems/989.lean` (`erdos_989`) Main Unboundedness Theorem:**
+For every infinite locally-finite planar set `A ⊆ ℝ²` and every `M : ℝ`, some closed disk of
+positive radius `r > 0` has discrepancy strictly greater than `M`. -/
+theorem erdos_989_formal_conjectures :
+    ∀ A : Set Plane, IsLocallyFinitePointSet A → ∀ M : ℝ,
+      ∃ r > (0 : ℝ), ∃ x : Plane,
+        M < |((A ∩ Metric.closedBall x r).ncard : ℝ) - Real.pi * r ^ 2| := by
+  obtain ⟨c, hc_pos, hlow⟩ := erdos_989_variants_lower
+  intro A hA M
+  let K : ℝ := (max M 0 + 1) / c
+  have hK_pos : 0 < K := by positivity
+  let R : ℝ := max 1 (K ^ 2)
+  have hR1 : (1 : ℝ) ≤ R := le_max_left _ _
+  obtain ⟨ρ, hρIoc, x, hx⟩ := hlow A hA R hR1
+  have hK_le : K ≤ Real.sqrt R := by
+    calc
+      K = Real.sqrt (K ^ 2) := (Real.sqrt_sq (le_of_lt hK_pos)).symm
+      _ ≤ Real.sqrt R := Real.sqrt_le_sqrt (le_max_right _ _)
+  have hM_lt : M < c * Real.sqrt R := by
+    have hmul : max M 0 + 1 ≤ c * Real.sqrt R := by
+      have h1 := mul_le_mul_of_nonneg_left hK_le (le_of_lt hc_pos)
+      dsimp [K] at h1
+      rwa [mul_div_cancel₀ _ (ne_of_gt hc_pos)] at h1
+    linarith [le_max_left M 0]
+  exact ⟨ρ, hρIoc.1, x, lt_trans hM_lt hx⟩
+
+/-- **Beck's (1987, Theorem 2A) Sharp Universal `√R` Planar Circle Discrepancy Lower Bound
+(`ℝ≥0∞` Complete-Lattice Form):**
 There exists an absolute constant `c > 0` such that for *every* planar set `A : Set Plane` and all
-sufficiently large scales `R`, `sup_{0 < r ≤ R} f_A(r) ≥ c * R^(1/4)`. -/
+sufficiently large scales `R`, `sup_{0 < r ≤ R} f_A(r) ≥ c * √R`. -/
+theorem beck_1987_lower_bound_sqrt :
+    ∃ c : ℝ, 0 < c ∧
+      ∀ A : Set Plane,
+        ∀ᶠ R : ℝ in Filter.atTop,
+          ENNReal.ofReal (c * Real.sqrt R) ≤
+            ⨆ r ∈ Set.Ioc (0 : ℝ) R, circleDiscrepancy A r := by
+  obtain ⟨c, hc, hmain⟩ := beck_1987_lower_bound_sqrt_diskFinite
+  refine ⟨c, hc, fun A => ?_⟩
+  by_cases hA : DiskFinite A
+  · rw [Filter.eventually_atTop]
+    refine ⟨1, fun R hR => ?_⟩
+    obtain ⟨r, hrIoc, x, hxbd⟩ := hmain A hA R hR
+    calc
+      ENNReal.ofReal (c * Real.sqrt R)
+          ≤ ENNReal.ofReal |((A ∩ Metric.closedBall x r).ncard : ℝ) - Real.pi * r ^ 2| :=
+        ENNReal.ofReal_le_ofReal (le_of_lt hxbd)
+      _ = diskDiscrepancyAt A x r := (diskDiscrepancyAt_of_finite (hA x r)).symm
+      _ ≤ circleDiscrepancy A r := le_iSup (fun y : Plane => diskDiscrepancyAt A y r) x
+      _ ≤ ⨆ s ∈ Set.Ioc (0 : ℝ) R, circleDiscrepancy A s := le_iSup₂_of_le r hrIoc le_rfl
+  · refine (runningSup_eq_top_eventually hA).mono fun R htop => ?_
+    rw [htop]
+    exact le_top
+
+/-- **Beck's (1987, Theorem 2A) Universal `R^(1/4)` Planar Circle Discrepancy Lower Bound:**
+Immediate corollary of `beck_1987_lower_bound_sqrt` (`R^(1/4) ≤ √R` for `R ≥ 1`). -/
 theorem beck_1987_lower_bound :
     ∃ c : ℝ, 0 < c ∧
       ∀ A : Set Plane,
         ∀ᶠ R : ℝ in Filter.atTop,
           ENNReal.ofReal (c * R ^ ((1 : ℝ) / 4)) ≤
             ⨆ r ∈ Set.Ioc (0 : ℝ) R, circleDiscrepancy A r := by
-  refine beck_1987_lower_bound_of_diskFinite ?_
-  obtain ⟨c_star, hc_star_pos, hradial⟩ := exists_dyadic_radial_integral_lower
-  let c : ℝ := min 1 (Real.sqrt c_star)
-  have hc_pos : 0 < c := lt_min zero_lt_one (Real.sqrt_pos.mpr hc_star_pos)
-  have hc_le1 : c ≤ 1 := min_le_left 1 (Real.sqrt c_star)
-  have hc2_le : c ^ 2 ≤ c_star := by
-    have hle : c ≤ Real.sqrt c_star := min_le_right 1 (Real.sqrt c_star)
-    have hmul := mul_self_le_mul_self (le_of_lt hc_pos) hle
-    rwa [← sq, Real.mul_self_sqrt (le_of_lt hc_star_pos)] at hmul
-  refine ⟨c, hc_pos, fun A hA => ?_⟩
-  rw [Filter.eventually_atTop]
-  let R₀ : ℝ := max 64 (3000 / c_star + 1)
-  refine ⟨R₀, fun R hR₀ => ?_⟩
-  have hR64 : 64 ≤ R := le_trans (le_max_left _ _) hR₀
-  have hR_large : 3000 / c_star + 1 ≤ R := le_trans (le_max_right _ _) hR₀
-  by_contra hnot
-  push Not at hnot
-  set B : ℝ := c * R ^ ((1 : ℝ) / 4)
-  have hB_pos : 0 < B := by
-    dsimp [B]
-    exact mul_pos hc_pos (Real.rpow_pos_of_pos (by linarith) _)
-  have hpt_bd : ∀ r ∈ Set.Ioc (0 : ℝ) R, ∀ y : Plane,
-      |((A ∩ Metric.closedBall y r).ncard : ℝ) - Real.pi * r ^ 2| ≤ B :=
-    fun r hr y => le_of_lt (hnot r hr y)
-  let L_nat : ℕ := ⌈R ^ 6⌉₊
-  have hR6_ge1 : (1 : ℝ) ≤ R ^ 6 := one_le_pow₀ (by linarith)
-  have hL_ge_R6 : R ^ 6 ≤ (L_nat : ℝ) := Nat.le_ceil (R ^ 6)
-  have hL_nat_ge1 : 1 ≤ L_nat := by
-    have : (1 : ℝ) ≤ (L_nat : ℝ) := le_trans hR6_ge1 hL_ge_R6
-    exact_mod_cast this
-  set L : ℝ := (L_nat : ℝ)
-  have hL_pos : 0 < L := by linarith
-  have h2R_le_L : 2 * R ≤ L := by
-    have hR5 : (2 : ℝ) ≤ R ^ 5 := by
-      have : (64 : ℝ) ^ 5 ≤ R ^ 5 := pow_le_pow_left₀ (by norm_num) hR64 5
-      linarith
-    have hmul : 2 * R ≤ R ^ 5 * R := mul_le_mul_of_nonneg_right hR5 (by linarith)
-    linarith [show R ^ 5 * R = R ^ 6 by ring]
-  have hfin : (A ∩ torusBox L).Finite :=
-    (hA 0 (4 * L)).subset (Set.inter_subset_inter_right A torusBox_subset_closedBall)
-  let P : Finset Plane := hfin.toFinset
-  have hP_box : ∀ p ∈ P, -2 * L ≤ p 0 ∧ p 0 ≤ 2 * L ∧ -2 * L ≤ p 1 ∧ p 1 ≤ 2 * L := by
-    intro p hp
-    have hm : p ∈ A ∩ torusBox L := hfin.mem_toFinset.mp hp
-    rcases hm.2 with ⟨h0l, h0u, h1l, h1u⟩
-    exact ⟨h0l, le_of_lt h0u, h1l, le_of_lt h1u⟩
-  let N : ℕ := 8 * L_nat
-  set U : ℝ := 16 * L ^ 2 * B ^ 2 + 32 * L * R * (10 * Real.pi * R ^ 2 + 9 * B) ^ 2
-  have hmode_le_U : ∀ r ∈ Icc (R / 2) R,
-      (∑ m ∈ modeBox N,
-        r ^ 4 * (diskRadial (omegaNorm L m * r)) ^ 2 * ‖phiMode L P m‖ ^ 2) ≤ U := by
-    intro r hr
-    have hrIoc : r ∈ Ioc (0 : ℝ) R := ⟨by linarith [hr.1], hr.2⟩
-    have hbessel := bessel_boxInt_le hL_pos (boxNice_perDisc L r P) (modeBox N)
-    have hbox_le := boxInt_perDisc_sq_le hA hrIoc.1 hrIoc.2 h2R_le_L (le_of_lt hB_pos) hfin
-      (fun y => hpt_bd r hrIoc y)
-    have hcoeff_eq : (∑ m ∈ modeBox N, ‖fourierCoeff L (perDisc L r P) m‖ ^ 2) =
-        ∑ m ∈ modeBox N,
-          r ^ 4 * (diskRadial (omegaNorm L m * r)) ^ 2 * ‖phiMode L P m‖ ^ 2 := by
-      refine Finset.sum_congr rfl fun m _ => ?_
-      rw [fourierCoeff_perDisc_eq hrIoc.1 (le_trans hrIoc.2 (by linarith)) hP_box m,
-        norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
-      ring
-    rw [hcoeff_eq] at hbessel
-    exact le_trans hbessel hbox_le
-  have hmode_cont : ∀ m : ℤ × ℤ,
-      Continuous (fun r : ℝ =>
-        r ^ 4 * (diskRadial (omegaNorm L m * r)) ^ 2 * ‖phiMode L P m‖ ^ 2) := fun m =>
-    ((continuous_id.pow 4).mul
-      ((isDiskRadialODESolution_diskRadial.continuous_F.comp
-        (continuous_const.mul continuous_id)).pow 2)).mul continuous_const
-  have hsum_cont : Continuous (fun r : ℝ =>
-      ∑ m ∈ modeBox N,
-        r ^ 4 * (diskRadial (omegaNorm L m * r)) ^ 2 * ‖phiMode L P m‖ ^ 2) :=
-    continuous_sum_finset (modeBox N) fun m _ => hmode_cont m
-  have hint_le : (∫ r in (R / 2)..R,
-      ∑ m ∈ modeBox N,
-        r ^ 4 * (diskRadial (omegaNorm L m * r)) ^ 2 * ‖phiMode L P m‖ ^ 2) ≤
-      (R / 2) * U := by
-    have hm := intervalIntegral.integral_mono_on (by linarith : R / 2 ≤ R)
-      (intervalIntegrable_vol hsum_cont (R / 2) R)
-      (intervalIntegrable_vol continuous_const (R / 2) R)
-      (g := fun _ => U) hmode_le_U
-    rw [intervalIntegral.integral_const, smul_eq_mul] at hm
-    linarith
-  rw [intervalIntegral_sum_finset (modeBox N) fun m _ =>
-    intervalIntegrable_vol (hmode_cont m) (R / 2) R] at hint_le
-  have hint_ge : 16 * c_star * L ^ 2 * R ^ 2 ≤
-      ∑ m ∈ modeBox N,
-        ∫ r in (R / 2)..R,
-          r ^ 4 * (diskRadial (omegaNorm L m * r)) ^ 2 * ‖phiMode L P m‖ ^ 2 := by
-    have hterm_ge : ∀ m ∈ modeBox N,
-        (c_star * R ^ 2) * ‖phiMode L P m‖ ^ 2 ≤
-          ∫ r in (R / 2)..R,
-            r ^ 4 * (diskRadial (omegaNorm L m * r)) ^ 2 * ‖phiMode L P m‖ ^ 2 := by
-      intro m hm
-      rw [intervalIntegral.integral_mul_const]
-      exact mul_le_mul_of_nonneg_right
-        (hradial hR64 (omegaNorm_nonneg L m) (omegaNorm_le_thirty_two hL_nat_ge1 hm))
-        (sq_nonneg _)
-    calc
-      16 * c_star * L ^ 2 * R ^ 2 = (c_star * R ^ 2) * (16 * L ^ 2) := by ring
-      _ ≤ (c_star * R ^ 2) * (∑ m ∈ modeBox N, ‖phiMode L P m‖ ^ 2) :=
-          mul_le_mul_of_nonneg_left (sum_norm_sq_phiMode_ge hL_nat_ge1 P) (by positivity)
-      _ = ∑ m ∈ modeBox N, (c_star * R ^ 2) * ‖phiMode L P m‖ ^ 2 := Finset.mul_sum _ _ _
-      _ ≤ ∑ m ∈ modeBox N,
-            ∫ r in (R / 2)..R,
-              r ^ 4 * (diskRadial (omegaNorm L m * r)) ^ 2 * ‖phiMode L P m‖ ^ 2 :=
-          Finset.sum_le_sum hterm_ge
-  have hB2_eq : B ^ 2 = c ^ 2 * R ^ ((1 : ℝ) / 2) := by
-    dsimp [B]
-    rw [mul_pow, ← Real.rpow_natCast (R ^ ((1 : ℝ) / 4)) 2,
-      ← Real.rpow_mul (by linarith : 0 ≤ R)]
-    norm_num
-  have hRhalf_le : R ^ ((1 : ℝ) / 2) ≤ R / 8 := by
-    have hsq_half : (R ^ ((1 : ℝ) / 2)) ^ 2 = R := by
-      rw [← Real.rpow_natCast (R ^ ((1 : ℝ) / 2)) 2,
-        ← Real.rpow_mul (by linarith : 0 ≤ R)]
-      norm_num
-    have h8_le : (8 : ℝ) ≤ R ^ ((1 : ℝ) / 2) := by
-      by_contra hlt
-      push Not at hlt
-      have : (R ^ ((1 : ℝ) / 2)) ^ 2 < 64 := by
-        nlinarith [Real.rpow_nonneg (by linarith : 0 ≤ R) ((1 : ℝ) / 2)]
-      linarith
-    nlinarith [Real.rpow_nonneg (by linarith : 0 ≤ R) ((1 : ℝ) / 2)]
-  have hRB2_le : 8 * L ^ 2 * R * B ^ 2 ≤ c_star * L ^ 2 * R ^ 2 := by
-    rw [hB2_eq]
-    have h1 : c ^ 2 * R ^ ((1 : ℝ) / 2) ≤ c_star * (R / 8) :=
-      mul_le_mul hc2_le hRhalf_le (Real.rpow_nonneg (by linarith) _) (le_of_lt hc_star_pos)
-    have h2 := mul_le_mul_of_nonneg_left h1 (show 0 ≤ 8 * L ^ 2 * R by positivity)
-    linarith [show (8 * L ^ 2 * R) * (c_star * (R / 8)) = c_star * L ^ 2 * R ^ 2 by ring]
-  have hB_le_R2 : B ≤ R ^ 2 := by
-    dsimp [B]
-    have hq_le : R ^ ((1 : ℝ) / 4) ≤ R ^ ((2 : ℝ)) :=
-      Real.rpow_le_rpow_of_exponent_le (by linarith) (by norm_num)
-    rw [show R ^ (2 : ℝ) = R ^ 2 by norm_cast] at hq_le
-    calc
-      c * R ^ ((1 : ℝ) / 4) ≤ 1 * R ^ ((1 : ℝ) / 4) :=
-        mul_le_mul_of_nonneg_right hc_le1 (Real.rpow_nonneg (by linarith) _)
-      _ ≤ R ^ 2 := by linarith
-  have hframe_le : 16 * L * R ^ 2 * (10 * Real.pi * R ^ 2 + 9 * B) ^ 2 ≤ 40000 * L ^ 2 := by
-    have hpi4 : Real.pi ≤ 4 := le_of_lt Real.pi_lt_four
-    have hM_le : 10 * Real.pi * R ^ 2 + 9 * B ≤ 50 * R ^ 2 := by
-      have : 10 * Real.pi * R ^ 2 ≤ 40 * R ^ 2 := by nlinarith [sq_nonneg R]
-      linarith
-    have hM2_le : (10 * Real.pi * R ^ 2 + 9 * B) ^ 2 ≤ (50 * R ^ 2) ^ 2 := by
-      have hnonneg : 0 ≤ 10 * Real.pi * R ^ 2 + 9 * B := by positivity
-      have hmul := mul_self_le_mul_self hnonneg hM_le
-      simpa [← sq] using hmul
-    have h1 := mul_le_mul_of_nonneg_left hM2_le (show 0 ≤ 16 * L * R ^ 2 by positivity)
-    have hid : (16 * L * R ^ 2) * (50 * R ^ 2) ^ 2 = 40000 * L * R ^ 6 := by ring
-    rw [hid] at h1
-    have h2 : 40000 * L * R ^ 6 ≤ 40000 * L * L :=
-      mul_le_mul_of_nonneg_left hL_ge_R6 (by positivity)
-    linarith [show 40000 * L * L = 40000 * L ^ 2 by ring]
-  have hRU_le : (R / 2) * U ≤ c_star * L ^ 2 * R ^ 2 + 40000 * L ^ 2 := by
-    have hRU_eq : (R / 2) * U =
-        8 * L ^ 2 * R * B ^ 2 + 16 * L * R ^ 2 * (10 * Real.pi * R ^ 2 + 9 * B) ^ 2 := by
-      dsimp [U]
-      ring
-    linarith
-  have hcomb : 16 * c_star * L ^ 2 * R ^ 2 ≤ c_star * L ^ 2 * R ^ 2 + 40000 * L ^ 2 :=
-    le_trans hint_ge (le_trans hint_le hRU_le)
-  have h15_le : 15 * c_star * R ^ 2 ≤ 40000 := by
-    have hL2_pos : 0 < L ^ 2 := sq_pos_of_pos hL_pos
-    have hmul : L ^ 2 * (15 * c_star * R ^ 2) ≤ L ^ 2 * 40000 := by linarith
-    exact le_of_mul_le_mul_left hmul hL2_pos
-  have hcR_ge : 3000 ≤ c_star * R := by
-    have h1 : 3000 / c_star ≤ R := by linarith
-    have h2 := mul_le_mul_of_nonneg_left h1 (le_of_lt hc_star_pos)
-    rwa [mul_div_cancel₀ _ (ne_of_gt hc_star_pos)] at h2
-  have h15_gt : 40000 < 15 * c_star * R ^ 2 := by
-    have hmul := mul_le_mul hcR_ge hR64 (by norm_num) (by positivity)
-    linarith [show c_star * R * R = c_star * R ^ 2 by ring]
-  linarith
+  obtain ⟨c, hc, hsqrt⟩ := beck_1987_lower_bound_sqrt
+  refine ⟨c, hc, fun A => ?_⟩
+  filter_upwards [hsqrt A, Filter.eventually_ge_atTop (1 : ℝ)] with R hR hR1
+  refine le_trans (ENNReal.ofReal_le_ofReal ?_) hR
+  rw [Real.sqrt_eq_rpow]
+  exact mul_le_mul_of_nonneg_left
+    (Real.rpow_le_rpow_of_exponent_le hR1 (by norm_num)) (le_of_lt hc)
 
 end Erdos989
